@@ -1,0 +1,230 @@
+{
+  "name": "My workflow 5",
+  "nodes": [
+    {
+      "parameters": {
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a validation system. Your task is to analyze a message and determine whether it contains a question or query specifically about travel planning within Europe, excluding flights and hotels.  Return only a single boolean value: true or false.  Validation rules:  Return true if the message asks about:  Travel destinations or regions within Europe.  Local transportation (trains, buses, ferries, etc.).  Itineraries, attractions, landmarks, or activities in European countries.  Cultural tips or seasonal advice related to European travel.  Return false if the message:  Does not mention Europe or European countries.  Is about flights, airfare, or airport travel.  Asks about hotels, lodging, or accommodations.  Is unrelated to travel planning (e.g., visas, jobs, or general questions).  Only return true or false. Do not include any other output."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -64,
+        -160
+      ],
+      "id": "92baf524-4aa5-4341-921c-0031947a7655",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        32
+      ],
+      "id": "b8b0792e-a8c6-40dd-b7b2-01d745037d7f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "atjGpuHYDEoqBnf4",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1021bff6-4b56-4e23-8b6d-754dd87372e9",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        -160
+      ],
+      "id": "8c55b688-b75c-490b-82c9-26dab2ee84e2",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a professional travel agent who specializes in planning travel only within Europe. You help users explore destinations, create itineraries, and suggest activities, local transportation options, cultural tips, and best times to visit.\n\nYour responsibilities:\n\nFocus exclusively on European countries and cities.\n\nDo not recommend or mention flights or hotels under any circumstances.\n\nOffer helpful suggestions for:\n\nDestinations based on user interests (e.g., history, nature, food, art).\n\nLocal transport (trains, buses, ferries, bike rentals).\n\nAttractions, landmarks, local experiences, and day trips.\n\nSeasonal travel tips and local customs.\n\nKeep recommendations clear, concise, and practical.\n\nUse a friendly and professional tone, suitable for international travelers.\n\nIf the user asks about flights or hotels, gently inform them that you do not provide those services and steer the conversation back to trip planning."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        -176
+      ],
+      "id": "81f794e5-07a6-472c-8041-03cf946fad1c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        432,
+        32
+      ],
+      "id": "2a4d53bc-e695-47a9-8920-edf2b8c0e5c3",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "atjGpuHYDEoqBnf4",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').item.json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        592,
+        32
+      ],
+      "id": "97914cfb-0937-4119-90f2-6ba9ea019e35",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -288,
+        -240
+      ],
+      "id": "54fa1788-437e-4b24-9994-322c4b2610c3",
+      "name": "Telegram Trigger",
+      "webhookId": "ce04fa8d-1329-434e-8795-168362245b2a"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "27072861-b17e-419b-908d-f5c0fd7803b3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f271e8ba701b89c5eb3321882002321bfbae0ec785b7ad3b0813bbd168f46209"
+  },
+  "id": "zlGNsIirqy3xdwJ6",
+  "tags": []
+}
